@@ -2,7 +2,9 @@
 
 import asyncio
 import copy
+import logging
 import os
+import time
 import typing as t
 from collections import defaultdict
 from collections.abc import Generator
@@ -34,6 +36,9 @@ from dapla_pseudo.v1.models.api import RepseudoFieldRequest
 from dapla_pseudo.v1.models.core import Mimetypes
 
 
+logger = logging.getLogger(__name__)
+
+
 class PseudoClient:
     """Client for interacting with the Dapla Pseudo Service REST API."""
 
@@ -56,6 +61,14 @@ class PseudoClient:
         )
         self.max_total_partitions = (
             200 if max_total_partitions is None else int(max_total_partitions)
+        )
+        if os.getenv("DAPLA_PSEUDO_DEBUG") == "1":
+            logger.setLevel(logging.DEBUG)
+        logger.debug(
+            "PseudoClient configured url=%s rows_per_partition=%d max_total_partitions=%d",
+            self.pseudo_service_url,
+            self.rows_per_partition,
+            self.max_total_partitions,
         )
 
     def __auth_token(self, current_attempt: int = 0) -> str:
@@ -119,6 +132,13 @@ class PseudoClient:
             correlation_id: str,
             request: PseudoFieldRequest | DepseudoFieldRequest | RepseudoFieldRequest,
         ) -> tuple[str, list[str | None], RawPseudoMetadata]:
+            started = time.perf_counter()
+            logger.debug(
+                "Pseudo request started correlation_id=%s field=%s values=%d",
+                correlation_id,
+                request.name,
+                len(request.values),
+            )
             if (
                 type(request) is PseudoFieldRequest
                 and request.pseudo_func.function_type == PseudoFunctionTypes.REDACT
@@ -135,6 +155,13 @@ class PseudoClient:
                     json={"request": request.model_dump(by_alias=True)},
                     timeout=timeout,
                 ) as response:
+                    logger.debug(
+                        "Pseudo response received correlation_id=%s field=%s status=%d elapsed_seconds=%.2f",
+                        correlation_id,
+                        request.name,
+                        response.status,
+                        time.perf_counter() - started,
+                    )
                     await PseudoClient._handle_response_error(response)
                     response_json = await response.json()
                     data = response_json["data"]
@@ -150,6 +177,12 @@ class PseudoClient:
                     return request.name, data, metadata
 
         split_pseudo_requests = self._split_requests(pseudo_requests)
+        logger.debug(
+            "Pseudo requests split input_requests=%d output_requests=%d values=%d",
+            len(pseudo_requests),
+            sum(len(requests) for requests in split_pseudo_requests.values()),
+            sum(len(request.values) for request in pseudo_requests),
+        )
         aio_session = ClientSession(
             connector=TCPConnector(limit=100),
             timeout=ClientTimeout(total=TIMEOUT_DEFAULT),
