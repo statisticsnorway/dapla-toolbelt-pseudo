@@ -890,10 +890,8 @@ dependencies = [
     { name = "msgspec" },
     { name = "numpy" },
     { name = "polars" },
-    { name = "puremagic" },
     { name = "pyarrow" },
     { name = "pydantic" },
-    { name = "pygments" },
     { name = "pyhumps" },
     { name = "python-ulid" },
     { name = "types-deprecated" },
@@ -967,10 +965,8 @@ requires-dist = [
     { name = "msgspec", specifier = ">=0.18.6" },
     { name = "numpy", specifier = ">=1.26.4" },
     { name = "polars", specifier = ">=2" },
-    { name = "puremagic", specifier = ">=1.15" },
     { name = "pyarrow", specifier = ">=14.0.2" },
     { name = "pydantic", specifier = ">=2.12" },
-    { name = "pygments", specifier = ">2.15.0" },
     { name = "pyhumps", specifier = ">=3.8.0" },
     { name = "python-ulid", specifier = ">=2.2.0" },
     { name = "types-deprecated", specifier = ">=1.2.15.20250304" },
@@ -3177,15 +3173,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/da/9f/abfd2959e9261dd5217ca8551d4de211ca6ab26fe9b72cf44731ff6c4442/pure_eval-0.2.4.tar.gz", hash = "sha256:260c2774686e651b79f8b8e7fc9d80b3599ea6a66334b47d5f4abb69fc2c0ea1", size = 20563, upload-time = "2026-09-10T21:41:22.836Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6d/18/83376915176eb058cb86470eb7396388a13350b09a8f233a79303bbcbc5b/pure_eval-0.2.4-py3-none-any.whl", hash = "sha256:96cae060a313cfaad51bb761278bfb0e62dc0248d9315a81173752dc546cd37a", size = 11893, upload-time = "2026-09-10T21:41:21.532Z" },
-]
-
-[[package]]
-name = "puremagic"
-version = "2.2.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/24/74/ce5987ab9b8aec4ced06e2723ebb604205c9eb58abdad91453da93166380/puremagic-2.2.0.tar.gz", hash = "sha256:eb4bddf07c177c4b434554b92165b67449f5a51e152b976202d6254498810eef", size = 1189752, upload-time = "2026-04-08T01:39:55.562Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/81/314320aeffd88dadeac553ff9eb10f54507ab41deccd0c69f6221d254a0a/puremagic-2.2.0-py3-none-any.whl", hash = "sha256:c4f7ed7307f056c787199acfda839555921be1df13abba61e8e6db0c787ae1d0", size = 71971, upload-time = "2026-04-08T01:39:54.169Z" },
 ]
 
 [[package]]
