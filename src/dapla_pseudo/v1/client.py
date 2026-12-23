@@ -163,13 +163,6 @@ class PseudoClient:
                     )
                     await PseudoClient._handle_response_error(response)
                     response_json = await response.json()
-                    logger.debug(
-                        "Pseudo service logs correlation_id=%s field=%s logs=%s metrics=%s",
-                        correlation_id,
-                        request.name,
-                        response_json.get("logs"),
-                        response_json.get("metrics"),
-                    )
                     data = response_json["data"]
                     metadata = RawPseudoMetadata(
                         field_name=request.name,
