@@ -61,7 +61,7 @@ class PseudoClient:
         self.max_total_partitions = (
             200 if max_total_partitions is None else int(max_total_partitions)
         )
-        if os.getenv("DAPLA_PSEUDO_DEBUG") == "1":
+        if os.getenv("DAPLA_PSEUDO_DEBUG"):
             logger.setLevel(logging.DEBUG)
         logger.debug(
             "PseudoClient configured url=%s rows_per_partition=%d max_total_partitions=%d",
