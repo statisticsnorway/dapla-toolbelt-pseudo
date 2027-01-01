@@ -65,9 +65,10 @@ def test_hierarchical_depseudonymization_memory_budget(tmp_path: Path) -> None:
 
     mutable = MutableDataFrame(dataframe, hierarchical=True)
     mutable.match_rules(rules, None)
-    rss_increase_mib = rss_mib() - before
+    after = rss_mib()
+    increase_percent = (after - before) / before * 100
 
-    assert rss_increase_mib <= 256, (
-        f"hierarchical matching used {rss_increase_mib:.1f} MiB; "
-        "budget is 256 MiB"
+    assert increase_percent <= 25, (
+        f"hierarchical matching increased RSS by {increase_percent:.1f}% "
+        f"({before:.1f} MiB to {after:.1f} MiB); budget is 25%"
     )
