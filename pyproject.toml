@@ -91,6 +91,10 @@ build-backend = "hatchling.build"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
+addopts = "-m 'not performance'"
+markers = [
+    "performance: resource-sensitive performance regression tests",
+]
 
 [tool.mypy]
 strict = true
