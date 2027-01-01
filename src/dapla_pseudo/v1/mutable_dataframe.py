@@ -117,7 +117,15 @@ class MutableDataFrame:
             }
         else:
             assert isinstance(self.dataset, pl.DataFrame)
-            self.dataset = self.dataset.to_dict(as_series=False)
+            root_columns = {
+                rule.path.strip("/").split("/")[0]
+                for rule in rules
+                if rule.path is not None
+            }
+            self.dataset = {
+                name: series.to_list() if name in root_columns else series
+                for name, series in self.dataset.to_dict(as_series=True).items()
+            }
             assert isinstance(self.dataset, dict)
             for source_rule, target_rule in _combine_rules(rules, target_rules):
                 if source_rule.path is None:
