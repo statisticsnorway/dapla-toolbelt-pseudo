@@ -44,7 +44,7 @@ def write_parquet(rows: int, items: int, path: Path) -> None:
 @pytest.mark.performance
 def test_hierarchical_depseudonymization_memory_budget(tmp_path: Path) -> None:
     parquet = tmp_path / "minimal_nested.parquet"
-    write_parquet(rows=10_000, items=2, path=parquet)
+    write_parquet(rows=50_000, items=2, path=parquet)
     dataframe = pl.read_parquet(parquet)
     gc.collect()
     before = rss_mib()
