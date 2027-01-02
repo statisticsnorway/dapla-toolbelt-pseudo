@@ -1,18 +1,48 @@
 import gc
 import json
+import logging
 import os
+import threading
+import time
 from pathlib import Path
+from typing import Callable, TypeVar
 
 import polars as pl
 import psutil
 import pytest
+from dapla_pseudo import Pseudonymize
 from dapla_pseudo.constants import PseudoFunctionTypes
+from dapla_pseudo.v1.client import PseudoClient
+from dapla_pseudo.v1.models.api import RawPseudoMetadata
 from dapla_pseudo.v1.models.core import DaeadKeywordArgs, PseudoFunction, PseudoRule
 from dapla_pseudo.v1.mutable_dataframe import MutableDataFrame
+
+logger = logging.getLogger(__name__)
+T = TypeVar("T")
 
 
 def rss_mib() -> float:
     return psutil.Process(os.getpid()).memory_info().rss / 1024**2
+
+
+def peak_rss_mib(function: Callable[[], T]) -> tuple[T, float]:
+    peak = rss_mib()
+    stop = threading.Event()
+
+    def sample() -> None:
+        nonlocal peak
+        while not stop.is_set():
+            peak = max(peak, rss_mib())
+            time.sleep(0.001)
+
+    sampler = threading.Thread(target=sample)
+    sampler.start()
+    try:
+        result = function()
+    finally:
+        stop.set()
+        sampler.join()
+    return result, peak
 
 
 def write_parquet(rows: int, items: int, path: Path) -> None:
@@ -42,13 +72,26 @@ def write_parquet(rows: int, items: int, path: Path) -> None:
 
 
 @pytest.mark.performance
-def test_hierarchical_depseudonymization_memory_budget(tmp_path: Path) -> None:
+def test_pseudonymize_memory_budget(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     parquet = tmp_path / "minimal_nested.parquet"
     write_parquet(rows=50_000, items=2, path=parquet)
     dataframe = pl.read_parquet(parquet)
-    gc.collect()
-    before = rss_mib()
 
+    async def return_input(
+        self: PseudoClient, path: str, timeout: int, pseudo_requests: list
+    ) -> list:
+        return [
+            (
+                request.name,
+                request.values,
+                RawPseudoMetadata(logs=[], metrics=[], datadoc=None),
+            )
+            for request in pseudo_requests
+        ]
+
+    monkeypatch.setattr(PseudoClient, "post_to_field_endpoint", return_input)
     function = PseudoFunction(
         function_type=PseudoFunctionTypes.DAEAD,
         kwargs=DaeadKeywordArgs(),
@@ -63,12 +106,24 @@ def test_hierarchical_depseudonymization_memory_budget(tmp_path: Path) -> None:
         )
     ]
 
-    mutable = MutableDataFrame(dataframe, hierarchical=True)
-    mutable.match_rules(rules, None)
-    after = rss_mib()
-    increase_percent = (after - before) / before * 100
-
-    assert increase_percent <= 25, (
-        f"hierarchical matching increased RSS by {increase_percent:.1f}% "
-        f"({before:.1f} MiB to {after:.1f} MiB); budget is 25%"
+    gc.collect()
+    before = rss_mib()
+    result, peak = peak_rss_mib(
+        lambda: Pseudonymize.from_polars(dataframe)
+        .add_rules(rules)
+        .run(hierarchical=True)
     )
+    peak_increase_percent = (peak - before) / before * 100
+    logger.info(
+        "pseudonymization RSS: %.1f MiB -> peak %.1f MiB (+%.1f%%)",
+        before,
+        peak,
+        peak_increase_percent,
+    )
+
+    assert result.to_polars().equals(dataframe)
+    assert peak_increase_percent <= 25, (
+        f"pseudonymization increased peak RSS by {peak_increase_percent:.1f}% "
+        f"({before:.1f} MiB to {peak:.1f} MiB); budget is 25%"
+    )
+
