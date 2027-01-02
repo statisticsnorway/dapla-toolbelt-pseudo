@@ -1,5 +1,6 @@
 import gc
 import json
+import logging
 import os
 import threading
 import time
@@ -19,6 +20,8 @@ from dapla_pseudo.v1.models.api import RawPseudoMetadata
 from dapla_pseudo.v1.models.core import DaeadKeywordArgs
 from dapla_pseudo.v1.models.core import PseudoFunction
 from dapla_pseudo.v1.models.core import PseudoRule
+
+logger = logging.getLogger(__name__)
 
 @pytest.fixture(autouse=True)
 def pseudo_client_patch(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,8 +162,11 @@ def log_peak_memory(function: Callable[[], T], label: str) -> T:
         stop.set()
         sampler.join()
     peak_increase_percent = (peak - before) / before * 100
-    print(
-        f"{label} RSS: {before:.1f} MiB -> peak {peak:.1f} MiB "
-        f"(+{peak_increase_percent:.1f}%)"
+    logger.info(
+        "%s RSS: %.1f MiB -> peak %.1f MiB (+%.1f%%)",
+        label,
+        before,
+        peak,
+        peak_increase_percent,
     )
     return result
